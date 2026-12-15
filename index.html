@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order Pad · Counter Order</title>
+<meta name="description" content="Order pad untuk sparepart HP. Tempel orderan, rapikan jadi baris, bagikan ke grup WhatsApp.">
+<meta name="theme-color" content="#f1eee6" id="themeColor">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+(function () {
+  try {
+    if (localStorage.getItem("counter.order.theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  } catch (e) {}
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=24">
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke form order</a>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="brand-bar" aria-hidden="true"></span>
+      <div>
+        <h1>Order Pad</h1>
+        <p>COUNTER ORDER</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="iconbtn" id="themeBtn" aria-label="Aktifkan mode gelap" aria-pressed="false" title="Mode gelap">
+        <svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="historyBtn" aria-label="Riwayat orderan" title="Riwayat">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2M3.5 4.5v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5v5l3.2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="iconbtn" id="settingsBtn" aria-label="Pengaturan" title="Pengaturan">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="meta-bar">
+    <p>Toko: <button type="button" class="meta-link" id="shopBtn">Belum diatur</button></p>
+    <p id="dateLine"></p>
+  </div>
+
+  <main id="main" class="layout">
+    <section class="entry" aria-labelledby="entryTitle">
+      <div class="entry-head">
+        <h2 id="entryTitle">Tambah item</h2>
+        <button type="button" class="link-btn" id="pasteBtn">Tempel orderan</button>
+      </div>
+
+      <form id="addForm" novalidate>
+        <fieldset class="field">
+          <legend>Jenis part</legend>
+          <div class="chips" id="partChips">
+            <button type="button" class="chip" data-part="lcd" aria-pressed="true">LCD</button>
+            <button type="button" class="chip" data-part="batt" aria-pressed="false">BATT</button>
+            <button type="button" class="chip" data-part="flexcas" aria-pressed="false">FLEX CAS</button>
+            <button type="button" class="chip" data-part="backglass" aria-pressed="false">BACKGLASS</button>
+            <button type="button" class="chip" data-part="kamera" aria-pressed="false">KAMERA</button>
+            <button type="button" class="chip" data-part="lain" aria-pressed="false">LAINNYA</button>
+          </div>
+          <div class="field subfield" id="otherPartWrap" hidden>
+            <label for="otherPart">Jenis part lain</label>
+            <input class="text-input" id="otherPart" type="text" list="otherPartList" placeholder="Ketik bebas, mis. Speaker" autocomplete="off">
+            <datalist id="otherPartList"></datalist>
+            <p class="field-hint">Ketik jenis part sendiri kalau tidak ada di pilihan.</p>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="modelInput">Model HP</label>
+          <div class="combo">
+            <input class="text-input" id="modelInput" type="text" placeholder="Contoh: Vivo Y12" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="modelList" aria-describedby="modelHint">
+            <kbd class="combo-key" aria-hidden="true">/</kbd>
+            <ul class="combo-list" id="modelList" role="listbox" aria-label="Saran model" hidden></ul>
+          </div>
+          <p class="field-hint" id="modelHint">Model di luar daftar tetap bisa ditambahkan dan diingat.</p>
+          <p class="field-error" id="modelError" role="alert" hidden></p>
+        </div>
+
+        <div class="add-row">
+          <div class="field qty-field">
+            <label for="qtyInput">Jumlah</label>
+            <div class="stepper">
+              <button type="button" id="qtyMinus" aria-label="Kurangi jumlah">−</button>
+              <input id="qtyInput" type="number" min="1" max="999" inputmode="numeric" value="1">
+              <button type="button" id="qtyPlus" aria-label="Tambah jumlah">+</button>
+            </div>
+          </div>
+          <button type="submit" class="primary add-btn">Tambah ke orderan</button>
+        </div>
+
+        <details class="detail" id="detailBox">
+          <summary>Detail: kualitas, warna, catatan</summary>
+          <div class="detail-body">
+            <fieldset class="field">
+              <legend>Kualitas</legend>
+              <div class="chips" id="qualityChips">
+                <button type="button" class="chip" data-q="Biasa" aria-pressed="false">BIASA</button>
+                <button type="button" class="chip" data-q="Incell" aria-pressed="false">INCELL</button>
+                <button type="button" class="chip" data-q="OLED" aria-pressed="false">OLED</button>
+                <button type="button" class="chip" data-q="Original" aria-pressed="false">ORI</button>
+              </div>
+            </fieldset>
+            <div class="field" id="colorField" hidden>
+              <label for="colorInput">Warna backglass</label>
+              <input class="text-input" id="colorInput" type="text" placeholder="Contoh: Blue" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="noteInput">Catatan</label>
+              <input class="text-input" id="noteInput" type="text" placeholder="Contoh: pinjam tes 1pcs; pesanan" autocomplete="off">
+              <p class="field-hint">Pisahkan catatan dengan titik koma.</p>
+            </div>
+          </div>
+        </details>
+      </form>
+    </section>
+
+    <aside class="sheet-rail" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <div>
+          <h2 id="sheetTitle">Orderan</h2>
+          <p class="sheet-meta" id="sheetMeta">0 baris · 0 pcs</p>
+        </div>
+        <button type="button" class="link-btn" id="clearBtn" hidden>Kosongkan</button>
+      </div>
+      <div class="sheet-body">
+        <ol class="sheet-list" id="cartList" aria-label="Daftar orderan"></ol>
+        <div class="empty" id="cartEmpty">
+          <p class="empty-title">Belum ada item.</p>
+          <p>Tambah lewat form, atau tempel catatan orderan lama.</p>
+          <button type="button" class="ghost" id="pasteEmptyBtn">Tempel orderan</button>
+        </div>
+      </div>
+      <div class="sendbar" id="sendBar" hidden>
+        <div class="sendbar-in">
+          <p class="sendbar-count" id="sendCount">0 baris · 0 pcs</p>
+          <div class="sendbar-actions">
+            <button type="button" class="primary" id="sendBtn">Bagikan WA</button>
+            <button type="button" class="ghost" id="copyBtn">Salin</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <p>Data tersimpan di perangkat ini. Cadangkan lewat Pengaturan.</p>
+    <p id="shopFoot">Toko belum diatur</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastMsg"></span>
+  <button type="button" id="toastAction" hidden></button>
+</div>
+
+<dialog id="pasteDialog" aria-labelledby="pasteTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="pasteTitle">Tempel orderan</h2>
+      <button type="button" class="iconbtn" data-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <div id="pasteStep1">
+        <p class="dlg-hint">Tempel catatan orderan lama. Satu baris jadi satu item.</p>
+        <label class="field-label" for="pasteInput">Catatan orderan</label>
+        <textarea class="text-input paste-area" id="pasteInput" placeholder="Lcd realme c35 1pcs&#10;Lcd samsung a32 2pcs biasa&#10;Backglass iphone 13 pro Blue 2pcs"></textarea>
+        <p class="field-error" id="pasteError" role="alert" hidden></p>
+      </div>
+      <div id="pasteStep2" hidden>
+        <p class="preview-summary" id="previewSummary"></p>
+        <ol class="preview" id="previewList"></ol>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" id="pasteBackBtn" hidden>Kembali</button>
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="button" class="primary" id="pasteParseBtn">Baca orderan</button>
+      <button type="button" class="primary" id="pasteAddBtn" hidden>Tambah</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="editDialog" aria-labelledby="editTitle">
+  <form class="dlg" id="editForm" novalidate>
+    <div class="dlg-head">
+      <h2 id="editTitle">Ubah item</h2>
+      <button type="button" class="iconbtn" data-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <div class="field">
+        <label for="editPart">Jenis part</label>
+        <input class="text-input" id="editPart" type="text" list="editPartList" autocomplete="off">
+        <datalist id="editPartList"></datalist>
+        <p class="field-hint">Ketik bebas kalau jenis part tidak ada di daftar.</p>
+      </div>
+      <div class="field">
+        <label for="editModel">Model HP</label>
+        <div class="combo">
+          <input class="text-input" id="editModel" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="editModelList">
+          <ul class="combo-list" id="editModelList" role="listbox" aria-label="Saran model" hidden></ul>
+        </div>
+        <p class="field-hint" id="editCheckHint" hidden></p>
+        <p class="field-error" id="editError" role="alert" hidden></p>
+      </div>
+      <div class="field qty-field">
+        <label for="editQty">Jumlah</label>
+        <div class="stepper">
+          <button type="button" id="editQtyMinus" aria-label="Kurangi jumlah">−</button>
+          <input id="editQty" type="number" min="1" max="999" inputmode="numeric" value="1">
+          <button type="button" id="editQtyPlus" aria-label="Tambah jumlah">+</button>
+        </div>
+      </div>
+      <fieldset class="field">
+        <legend>Kualitas</legend>
+        <div class="chips" id="editQualityChips">
+          <button type="button" class="chip" data-q="Biasa" aria-pressed="false">BIASA</button>
+          <button type="button" class="chip" data-q="Incell" aria-pressed="false">INCELL</button>
+          <button type="button" class="chip" data-q="OLED" aria-pressed="false">OLED</button>
+          <button type="button" class="chip" data-q="Original" aria-pressed="false">ORI</button>
+        </div>
+      </fieldset>
+      <div class="field" id="editColorField" hidden>
+        <label for="editColor">Warna backglass</label>
+        <input class="text-input" id="editColor" type="text" placeholder="Contoh: Blue" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="editNote">Catatan</label>
+        <input class="text-input" id="editNote" type="text" placeholder="Contoh: pinjam tes 1pcs; pesanan" autocomplete="off">
+      </div>
+    </div>
+    <div class="dlg-foot split">
+      <button type="button" class="ghost danger" id="editDeleteBtn">Hapus baris</button>
+      <div class="foot-actions">
+        <button type="button" class="ghost" data-close>Batal</button>
+        <button type="submit" class="primary">Simpan</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form class="dlg" id="settingsForm" novalidate>
+    <div class="dlg-head">
+      <h2 id="settingsTitle">Pengaturan</h2>
+      <button type="button" class="iconbtn" data-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <div class="field">
+        <label for="setShop">Nama toko</label>
+        <input class="text-input" id="setShop" type="text" placeholder="Contoh: Wayan Gadget" autocomplete="off">
+        <p class="field-hint">Dipakai di awal teks orderan. Boleh dikosongkan.</p>
+      </div>
+      <hr class="rule">
+      <h3 class="subhead">Data</h3>
+      <p class="field-hint">Cadangan berisi orderan, riwayat, pengaturan, dan model tambahan di perangkat ini.</p>
+      <p class="field-error" id="settingsError" role="alert" hidden></p>
+      <div class="stack-actions">
+        <button type="button" class="ghost" id="exportBtn">Unduh cadangan</button>
+        <button type="button" class="ghost" id="importBtn">Pulihkan cadangan</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button type="button" class="ghost danger" id="resetBtn">Hapus semua data</button>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-close>Batal</button>
+      <button type="submit" class="primary">Simpan pengaturan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="historyTitle">Riwayat</h2>
+      <button type="button" class="iconbtn" data-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-hint">Orderan yang dibagikan lewat WhatsApp.</p>
+      <ul class="hist-list" id="historyList"></ul>
+      <div class="empty" id="historyEmpty">
+        <p class="empty-title">Belum ada riwayat.</p>
+        <p>Orderan yang dibagikan lewat WhatsApp akan muncul di sini.</p>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-close>Tutup</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="confirmTitle">Konfirmasi</h2>
+    </div>
+    <div class="dlg-body">
+      <p id="confirmMsg"></p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" id="confirmCancel">Batal</button>
+      <button type="button" class="primary" id="confirmOk">Lanjut</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="catalog.js?v=24"></script>
+<script src="parser.js?v=24"></script>
+<script src="app.js?v=24"></script>
+</body>
+</html>
