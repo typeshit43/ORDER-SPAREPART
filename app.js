@@ -6,7 +6,7 @@
   var THEME_KEY = "counter.order.theme";
   // Bump with CACHE in sw.js. The query keeps the phone from reusing an older
   // stored worker when the tiny local server answers an update check slowly.
-  var SW_URL = "./sw.js?v=24";
+  var SW_URL = "./sw.js?v=26";
   var MAX_HISTORY = 50;
   var COMMON_PARTS = ["lcd", "batt", "flexcas", "backglass", "kamera"];
   var BRAND_ORDER = (window.OrderCatalog && window.OrderCatalog.BRAND_ORDER) || [];
@@ -30,7 +30,8 @@
     editId: null,
     editQuality: "",
     pasteItems: [],
-    lastAdded: null
+    lastAdded: null,
+    check: null
   };
 
   var IDS = [
@@ -48,7 +49,8 @@
     "setShop", "settingsError", "exportBtn",
     "importBtn", "importFile", "resetBtn", "historyDialog", "historyList",
     "historyEmpty", "confirmDialog", "confirmTitle", "confirmMsg",
-    "confirmCancel", "confirmOk"
+    "confirmCancel", "confirmOk", "sheetRail", "checkCartBtn", "checkDialog",
+    "checkSub", "checkHint", "checkCount", "checkList", "checkApplyBtn"
   ];
 
   document.addEventListener("DOMContentLoaded", init);
@@ -104,7 +106,8 @@
       quality: typeof it.quality === "string" ? it.quality : "",
       color: typeof it.color === "string" ? it.color : "",
       notes: notes,
-      needsCheck: !!it.needsCheck
+      needsCheck: !!it.needsCheck,
+      got: !!it.got
     };
   }
 
@@ -268,6 +271,20 @@
     els.shopFoot.textContent = name ? "Toko: " + name : "Toko belum diatur";
   }
 
+  function lineMetaHtml(it, withGot) {
+    var meta = [];
+    if (it.quality) meta.push('<span class="stamp q">' + esc(it.quality.toUpperCase()) + "</span>");
+    if (it.color) meta.push('<span class="line-color">' + esc(it.color) + "</span>");
+    it.notes.forEach(function (n) {
+      meta.push('<span class="line-note">(' + esc(n) + ")</span>");
+    });
+    if (withGot && it.got) meta.push('<span class="stamp got">DAPAT</span>');
+    if (it.needsCheck) meta.push('<span class="stamp check">CEK</span>');
+    return meta.length
+      ? '<span class="line-meta">' + meta.join('<span class="dot" aria-hidden="true">·</span>') + "</span>"
+      : "";
+  }
+
   function renderCart() {
     var cart = state.cart;
     if (!cart.length) {
@@ -280,17 +297,8 @@
     els.cartEmpty.hidden = true;
 
     els.cartList.innerHTML = cart.map(function (it, i) {
-      var meta = [];
-      if (it.quality) meta.push('<span class="stamp q">' + esc(it.quality.toUpperCase()) + "</span>");
-      if (it.color) meta.push('<span class="line-color">' + esc(it.color) + "</span>");
-      it.notes.forEach(function (n) {
-        meta.push('<span class="line-note">(' + esc(n) + ")</span>");
-      });
-      if (it.needsCheck) meta.push('<span class="stamp check">CEK</span>');
-      var metaHtml = meta.length
-        ? '<span class="line-meta">' + meta.join('<span class="dot" aria-hidden="true">·</span>') + "</span>"
-        : "";
-      var label = "Ubah " + it.part + " " + it.model + ", " + it.qty + " pcs";
+      var metaHtml = lineMetaHtml(it, true);
+      var label = (it.got ? "Sudah dapat. " : "") + "Ubah " + it.part + " " + it.model + ", " + it.qty + " pcs";
       return '<li><button type="button" class="line-btn" data-id="' + esc(it.id) +
         '" aria-label="' + esc(label) + '">' +
         '<span class="line-no">' + String(i + 1).padStart(2, "0") + "</span>" +
@@ -318,6 +326,7 @@
     els.sheetMeta.textContent = txt;
     els.sendCount.textContent = txt;
     els.clearBtn.hidden = lines === 0;
+    els.checkCartBtn.hidden = lines === 0;
     els.sendBar.hidden = lines === 0;
     document.body.classList.toggle("has-cart", lines > 0);
   }
@@ -576,6 +585,7 @@
     it.color = partInfo.key === "backglass" ? els.editColor.value.trim() : "";
     it.notes = splitNotes(els.editNote.value);
     it.needsCheck = false;
+    it.got = false;
     ui.lastAdded = it.id;
     save();
     renderCart();
@@ -781,6 +791,167 @@
     return ok;
   }
 
+  /* ---------- checklist ---------- */
+
+  function checklistSource() {
+    if (!ui.check) return [];
+    if (ui.check.mode === "history") {
+      var entry = state.history.find(function (h) { return h.id === ui.check.id; });
+      return entry ? entry.items : [];
+    }
+    return state.cart;
+  }
+
+  function checklistCounts() {
+    var items = checklistSource();
+    var got = items.filter(function (it) { return it.got; }).length;
+    return { total: items.length, got: got, missing: items.length - got };
+  }
+
+  function openChecklist(entry) {
+    if (entry) {
+      if (!entry.items.length) return;
+      ui.check = { mode: "history", id: entry.id };
+      var sub = histDate(entry.at);
+      if (entry.shopName) sub += " · " + entry.shopName;
+      els.checkSub.textContent = sub;
+      els.checkHint.textContent = "Centang barang yang sudah datang. Yang belum dicentang bisa ditambahkan lagi ke orderan.";
+    } else {
+      if (!state.cart.length) return;
+      ui.check = { mode: "cart", id: null };
+      els.checkSub.textContent = "Orderan di layar";
+      els.checkHint.textContent = "Centang barang yang sudah datang. Yang belum dicentang tetap di orderan untuk dipesan ulang.";
+    }
+    renderChecklist();
+    els.checkDialog.showModal();
+    var first = els.checkList.querySelector("button.ck-row");
+    if (first) first.focus();
+  }
+
+  function renderChecklist() {
+    var items = checklistSource();
+    els.checkList.innerHTML = items.map(function (it) {
+      var on = !!it.got;
+      return '<li class="ck-item"><button type="button" class="ck-row" role="checkbox" aria-checked="' +
+        (on ? "true" : "false") + '" data-ck="' + esc(it.id) + '">' +
+        '<span class="ck-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 6.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+        '<span class="ck-body"><span class="line-top">' +
+        '<span class="stamp part">' + esc(it.part.toUpperCase()) + "</span>" +
+        '<span class="line-model">' + esc(it.model) + "</span>" +
+        '<span class="line-qty">' + it.qty + "×</span></span>" +
+        lineMetaHtml(it, false) + "</span>" +
+        '<span class="ck-state">' + (on ? "DAPAT" : "BELUM") + "</span></button></li>";
+    }).join("");
+    syncChecklistUi();
+  }
+
+  function syncChecklistUi() {
+    if (!ui.check) return;
+    var c = checklistCounts();
+    els.checkCount.textContent = "Dapat " + c.got + " · Belum " + c.missing;
+    var btn = els.checkApplyBtn;
+    if (ui.check.mode === "history") {
+      btn.disabled = c.missing === 0;
+      btn.textContent = c.missing ? "Tambah " + c.missing + " baris ke orderan" : "Semua sudah dapat";
+    } else {
+      btn.disabled = c.got === 0;
+      if (!c.got) btn.textContent = "Hapus yang sudah dapat";
+      else if (c.missing === 0) btn.textContent = "Semua dapat, kosongkan";
+      else btn.textContent = "Hapus " + c.got + " yang sudah dapat";
+    }
+  }
+
+  function updateHistoryGot(entryId) {
+    var entry = state.history.find(function (h) { return h.id === entryId; });
+    if (!entry) return;
+    var det = null;
+    var all = els.historyList.querySelectorAll("details");
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].dataset.id === entryId) { det = all[i]; break; }
+    }
+    if (!det) return;
+    var summary = det.querySelector("summary");
+    if (!summary) return;
+    var old = summary.querySelector(".hist-got");
+    if (old) old.remove();
+    var got = entry.items.filter(function (it) { return it.got; }).length;
+    if (got) {
+      var span = document.createElement("span");
+      span.className = "hist-got";
+      span.textContent = got + " dari " + entry.items.length + " sudah dapat";
+      summary.appendChild(span);
+    }
+  }
+
+  function toggleChecklistItem(id) {
+    var it = checklistSource().find(function (x) { return x.id === id; });
+    if (!it) return;
+    it.got = !it.got;
+    save();
+    var rows = els.checkList.querySelectorAll("button.ck-row");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].dataset.ck === id) {
+        rows[i].setAttribute("aria-checked", it.got ? "true" : "false");
+        var stateEl = rows[i].querySelector(".ck-state");
+        if (stateEl) stateEl.textContent = it.got ? "DAPAT" : "BELUM";
+        break;
+      }
+    }
+    if (ui.check && ui.check.mode === "cart") {
+      renderCart();
+      renderSheet();
+    } else if (ui.check && ui.check.mode === "history") {
+      updateHistoryGot(ui.check.id);
+    }
+    syncChecklistUi();
+  }
+
+  function showOrderSheet() {
+    if (!els.sheetRail) return;
+    try { els.sheetRail.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    catch (e) { els.sheetRail.scrollIntoView(); }
+  }
+
+  function applyChecklist() {
+    if (!ui.check) return;
+    if (ui.check.mode === "history") {
+      var entry = state.history.find(function (h) { return h.id === ui.check.id; });
+      if (!entry) { els.checkDialog.close(); return; }
+      var missing = entry.items.filter(function (it) { return !it.got; });
+      if (!missing.length) return;
+      missing.forEach(function (it) {
+        state.cart.push(normalizeItem(Object.assign({}, it, { id: uid(), got: false })));
+      });
+      ui.lastAdded = state.cart[state.cart.length - 1].id;
+      save();
+      renderCart();
+      renderSheet();
+      els.checkDialog.close();
+      if (els.historyDialog.open) els.historyDialog.close();
+      showToast(missing.length + " baris ditambahkan ke orderan.", "Lihat", showOrderSheet, 6500);
+      return;
+    }
+
+    var got = state.cart.filter(function (it) { return it.got; });
+    if (!got.length) return;
+    var backup = state.cart.slice();
+    var remaining = state.cart.length - got.length;
+    state.cart = state.cart.filter(function (it) { return !it.got; });
+    save();
+    renderCart();
+    renderSheet();
+    els.checkDialog.close();
+    var msg = remaining
+      ? got.length + " baris sudah dapat dihapus. Sisa " + remaining + " baris."
+      : "Semua " + got.length + " baris sudah dapat.";
+    showToast(msg, "Urungkan", function () {
+      state.cart = backup;
+      save();
+      renderCart();
+      renderSheet();
+    }, 8000);
+  }
+
   /* ---------- history ---------- */
 
   function openHistory() {
@@ -811,13 +982,16 @@
     if (!list.length) { els.historyList.innerHTML = ""; return; }
     els.historyList.innerHTML = list.map(function (h) {
       var pcs = totalPcs(h.items);
-      return '<li class="hist-item"><details><summary>' +
+      var got = h.items.filter(function (it) { return it.got; }).length;
+      return '<li class="hist-item"><details data-id="' + esc(h.id) + '"><summary>' +
         '<span class="hist-date">' + esc(histDate(h.at)) + "</span>" +
         '<span class="hist-meta">' + esc(h.items.length + " baris · " + pcs + " pcs") + "</span>" +
         (h.shopName ? '<span class="hist-shop">' + esc(h.shopName) + "</span>" : "") +
+        (got ? '<span class="hist-got">' + esc(got + " dari " + h.items.length + " sudah dapat") + "</span>" : "") +
         "</summary><div class=\"hist-body\">" +
         '<pre class="hist-msg">' + esc(h.message) + "</pre>" +
         '<div class="hist-actions">' +
+        '<button type="button" class="ghost" data-hist="check" data-id="' + esc(h.id) + '">Cek barang</button>' +
         '<button type="button" class="ghost" data-hist="repeat" data-id="' + esc(h.id) + '">Ulangi orderan</button>' +
         '<button type="button" class="ghost danger" data-hist="delete" data-id="' + esc(h.id) + '">Hapus</button>' +
         "</div></div></details></li>";
@@ -827,7 +1001,7 @@
   function repeatEntry(entry) {
     var go = function () {
       state.cart = entry.items.map(function (it) {
-        return normalizeItem(Object.assign({}, it, { id: uid() }));
+        return normalizeItem(Object.assign({}, it, { id: uid(), got: false }));
       });
       ui.lastAdded = state.cart.length ? state.cart[state.cart.length - 1].id : null;
       save();
@@ -1163,13 +1337,24 @@
       var b = e.target.closest("button[data-hist]");
       if (!b) return;
       var id = b.dataset.id;
-      if (b.dataset.hist === "repeat") {
-        var entry = state.history.find(function (h) { return h.id === id; });
-        if (entry) repeatEntry(entry);
+      var entry = state.history.find(function (h) { return h.id === id; });
+      if (!entry) return;
+      if (b.dataset.hist === "check") {
+        openChecklist(entry);
+      } else if (b.dataset.hist === "repeat") {
+        repeatEntry(entry);
       } else {
         deleteHistory(id);
       }
     });
+
+    els.checkCartBtn.addEventListener("click", function () { openChecklist(null); });
+    els.checkList.addEventListener("click", function (e) {
+      var b = e.target.closest("button.ck-row");
+      if (b) toggleChecklistItem(b.dataset.ck);
+    });
+    els.checkApplyBtn.addEventListener("click", applyChecklist);
+    els.checkDialog.addEventListener("close", function () { ui.check = null; });
 
     els.confirmOk.addEventListener("click", function () { els.confirmDialog.close("ok"); });
     els.confirmCancel.addEventListener("click", function () { els.confirmDialog.close("cancel"); });

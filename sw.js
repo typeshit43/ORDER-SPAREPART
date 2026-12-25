@@ -1,11 +1,11 @@
-const CACHE = "counter-order-v24";
+const CACHE = "counter-order-v26";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=24",
-  "./catalog.js?v=24",
-  "./parser.js?v=24",
-  "./app.js?v=24",
+  "./styles.css?v=26",
+  "./catalog.js?v=26",
+  "./parser.js?v=26",
+  "./app.js?v=26",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",

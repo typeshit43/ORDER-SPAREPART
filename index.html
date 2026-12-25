@@ -18,7 +18,7 @@
   } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=26">
 </head>
 <body>
 <a class="skip" href="#main">Lewati ke form order</a>
@@ -126,13 +126,16 @@
       </form>
     </section>
 
-    <aside class="sheet-rail" aria-labelledby="sheetTitle">
+    <aside class="sheet-rail" id="sheetRail" aria-labelledby="sheetTitle">
       <div class="sheet-head">
         <div>
           <h2 id="sheetTitle">Orderan</h2>
           <p class="sheet-meta" id="sheetMeta">0 baris · 0 pcs</p>
         </div>
-        <button type="button" class="link-btn" id="clearBtn" hidden>Kosongkan</button>
+        <div class="sheet-links">
+          <button type="button" class="link-btn" id="checkCartBtn" hidden>Cek barang</button>
+          <button type="button" class="link-btn" id="clearBtn" hidden>Kosongkan</button>
+        </div>
       </div>
       <div class="sheet-body">
         <ol class="sheet-list" id="cartList" aria-label="Daftar orderan"></ol>
@@ -254,6 +257,29 @@
   </form>
 </dialog>
 
+<dialog id="checkDialog" aria-labelledby="checkTitle" aria-describedby="checkHint">
+  <div class="dlg">
+    <div class="dlg-head">
+      <div>
+        <h2 id="checkTitle">Cek barang</h2>
+        <p class="dlg-sub" id="checkSub"></p>
+      </div>
+      <button type="button" class="iconbtn" data-close aria-label="Tutup">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="dlg-body">
+      <p class="dlg-hint" id="checkHint"></p>
+      <p class="check-count" id="checkCount"></p>
+      <ul class="check-list" id="checkList"></ul>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="ghost" data-close>Tutup</button>
+      <button type="button" class="primary" id="checkApplyBtn"></button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
   <form class="dlg" id="settingsForm" novalidate>
     <div class="dlg-head">
@@ -323,8 +349,8 @@
   </div>
 </dialog>
 
-<script src="catalog.js?v=24"></script>
-<script src="parser.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="catalog.js?v=26"></script>
+<script src="parser.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
